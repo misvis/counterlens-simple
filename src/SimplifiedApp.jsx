@@ -220,6 +220,7 @@ const TRANSLATIONS = {
     backgroundUnchanged: 'No background changes',
     nonAthlete: 'Non-athlete',
     whatIfTitle: 'Counterfactual Editor',
+    moveEditor: 'Drag or use the up and down arrow keys to move the editor',
     whatIfDesc: 'Adjust a profile to compare outcomes.',
     thresholdTitle: 'Admission Threshold',
     thresholdRule: 'Score ≥ threshold → admitted',
@@ -381,6 +382,7 @@ const TRANSLATIONS = {
     backgroundUnchanged: '背景尚未修改',
     nonAthlete: '非运动员',
     whatIfTitle: '反事实编辑器',
+    moveEditor: '拖动标题或使用上下方向键移动编辑器',
     whatIfDesc: '修改学生档案，对比录取结果。',
     thresholdTitle: '录取阈值',
     thresholdRule: '分数 ≥ 阈值 → 录取',
@@ -542,6 +544,7 @@ const TRANSLATIONS = {
     backgroundUnchanged: 'Sin cambios de contexto',
     nonAthlete: 'No deportista',
     whatIfTitle: 'Editor contrafactual',
+    moveEditor: 'Arrastra el título o usa las flechas arriba y abajo para mover el editor',
     whatIfDesc: 'Modifica un perfil y compara los resultados.',
     thresholdTitle: 'Umbral de admisión',
     thresholdRule: 'Puntuación ≥ umbral → admisión',
@@ -1780,11 +1783,7 @@ const SimplifiedApp = () => {
 
               <EditorPresentation open={editorOpen && Boolean(draftStudent)}
                 decisionColor={draftStudent ? outcomeColors[draftDecision ? 'admitted' : 'rejected'] : undefined}
-                onClose={closeEditor} title={t.whatIfTitle} lang={lang}>
-                <div className="editor-heading">
-                  <h2 id="counterfactual-editor-title" className="workspace-section-title">{t.whatIfTitle}</h2>
-                  <button type="button" className="editor-close" aria-label={t.close} onClick={closeEditor}><X size={16} /></button>
-                </div>
+                studentId={selectedId} onClose={closeEditor} closeLabel={t.close} moveHint={t.moveEditor} title={t.whatIfTitle} lang={lang}>
                 <div className="editor-body">
                 {!draftStudent && !isFeatureView ? (
                   <div className="workspace-empty simplified-inset flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-950/35 text-center">

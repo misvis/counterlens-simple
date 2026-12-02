@@ -1,36 +1,49 @@
 import { useLayoutEffect, useRef } from 'react';
+import { X } from 'lucide-react';
 import './editor-presentation.css';
 
-// Measure the rail's visible viewport, independently of its scrolling content.
-// A clipped overlay lets the drawer slide over outcomes without moving them.
-export default function EditorPresentation({ open, onClose, title, lang = 'en', decisionColor, children }) {
+function moveEditor(dialog, offset) {
+  const available = dialog.parentElement.getBoundingClientRect().height - dialog.getBoundingClientRect().height;
+  dialog.style.top = `${Math.max(0, Math.min(offset, available))}px`;
+}
+
+export default function EditorPresentation({ open, studentId, onClose, title, closeLabel, moveHint, lang = 'en', decisionColor, children }) {
   const dialogRef = useRef(null);
   const layerRef = useRef(null);
+  const dragRef = useRef(null);
+
+  useLayoutEffect(() => {
+    dragRef.current = null;
+    if (open) dialogRef.current.style.top = '0px';
+  }, [open, studentId]);
 
   useLayoutEffect(() => {
     const layer = layerRef.current;
     const rail = layer.closest('.workspace-controls');
-    const policy = rail.querySelector('.workspace-policy');
+    const outcomes = rail.querySelector('.workspace-comparison');
+    const dialog = dialogRef.current;
     const position = () => {
       const bounds = rail.getBoundingClientRect();
-      const policyBounds = policy.getBoundingClientRect();
-      const gap = parseFloat(getComputedStyle(rail).rowGap) || 10;
+      const panel = outcomes.getBoundingClientRect();
       const viewportTop = window.visualViewport?.offsetTop ?? 0;
       const viewportBottom = Math.min(window.innerHeight, viewportTop + (window.visualViewport?.height ?? window.innerHeight));
-      const top = Math.max(viewportTop, bounds.top + rail.clientTop, policyBounds.bottom + gap);
-      const bottom = Math.min(viewportBottom - 8, bounds.bottom - rail.clientTop);
+      const top = Math.max(viewportTop, bounds.top + rail.clientTop, panel.top);
+      const bottom = Math.min(viewportBottom - 8, bounds.bottom - rail.clientTop, panel.bottom);
       const height = bottom - top >= 64 ? bottom - top : 0;
       Object.assign(layer.style, {
-        left: `${bounds.left + rail.clientLeft}px`, top: `${top}px`,
-        width: `${rail.clientWidth}px`, height: `${height}px`,
+        left: `${panel.left}px`, top: `${top}px`,
+        width: `${panel.width}px`, height: `${height}px`,
         visibility: height > 0 ? 'visible' : 'hidden',
       });
       layer.inert = !open || height === 0;
+      if (dialog.open && height > 0) moveEditor(dialog, parseFloat(dialog.style.top) || 0);
     };
     position();
     const observer = new ResizeObserver(position);
     observer.observe(rail);
-    observer.observe(policy);
+    observer.observe(outcomes);
+    observer.observe(rail.querySelector('.workspace-policy'));
+    observer.observe(dialog);
     window.addEventListener('resize', position);
     window.addEventListener('scroll', position, true);
     window.visualViewport?.addEventListener('resize', position);
@@ -110,6 +123,31 @@ export default function EditorPresentation({ open, onClose, title, lang = 'en', 
       event.preventDefault();
       onClose();
     }}>
+    <div className="editor-heading">
+      <h2 id="counterfactual-editor-title" className="workspace-section-title" tabIndex={0} title={moveHint} aria-description={moveHint}
+        onPointerDown={event => {
+          if (!event.isPrimary || event.button !== 0) return;
+          dragRef.current = { id: event.pointerId, grabY: event.clientY - dialogRef.current.getBoundingClientRect().top };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={event => {
+          const drag = dragRef.current;
+          if (drag?.id !== event.pointerId) return;
+          moveEditor(dialogRef.current, event.clientY - drag.grabY - layerRef.current.getBoundingClientRect().top);
+        }}
+        onLostPointerCapture={event => {
+          if (dragRef.current?.id === event.pointerId) dragRef.current = null;
+        }}
+        onKeyDown={event => {
+          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+          event.preventDefault();
+          const dialog = dialogRef.current;
+          moveEditor(dialog, (parseFloat(dialog.style.top) || 0) + (event.key === 'ArrowUp' ? -16 : 16));
+        }}>
+        {title}
+      </h2>
+      <button type="button" className="editor-close" aria-label={closeLabel} onClick={onClose}><X size={16} /></button>
+    </div>
     {children}
     </dialog>
   </div>;
