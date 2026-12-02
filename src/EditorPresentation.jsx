@@ -124,7 +124,7 @@ export default function EditorPresentation({ open, studentId, onClose, title, cl
       onClose();
     }}>
     <div className="editor-heading">
-      <h2 id="counterfactual-editor-title" className="workspace-section-title" tabIndex={0} title={moveHint} aria-description={moveHint}
+      <h2 id="counterfactual-editor-title" className="workspace-section-title font-bold leading-tight text-white"
         onPointerDown={event => {
           if (!event.isPrimary || event.button !== 0) return;
           dragRef.current = { id: event.pointerId, grabY: event.clientY - dialogRef.current.getBoundingClientRect().top };
@@ -137,16 +137,19 @@ export default function EditorPresentation({ open, studentId, onClose, title, cl
         }}
         onLostPointerCapture={event => {
           if (dragRef.current?.id === event.pointerId) dragRef.current = null;
-        }}
+        }}>
+        {title}
+      </h2>
+      <button type="button" className="editor-close" aria-label={closeLabel} onClick={onClose}
+        aria-description={moveHint}
         onKeyDown={event => {
           if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
           event.preventDefault();
           const dialog = dialogRef.current;
           moveEditor(dialog, (parseFloat(dialog.style.top) || 0) + (event.key === 'ArrowUp' ? -16 : 16));
         }}>
-        {title}
-      </h2>
-      <button type="button" className="editor-close" aria-label={closeLabel} onClick={onClose}><X size={16} /></button>
+        <X size={16} />
+      </button>
     </div>
     {children}
     </dialog>
