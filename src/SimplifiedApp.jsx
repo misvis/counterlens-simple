@@ -125,6 +125,7 @@ const TRANSLATIONS = {
   en: {
     confusionTitle: 'Confusion Matrix',
     resultsLabel: 'Policy results',
+    sectionNav: 'Workspace sections', chartLink: 'Chart', controlsLink: 'Controls', resultsLink: 'Results', editorLink: 'Editor',
     matrixDecision: 'AI prediction',
     matrixSimulatedLabel: 'Simulated label',
     matrixDataLabel: 'Dataset label',
@@ -288,6 +289,7 @@ const TRANSLATIONS = {
   zh: {
     confusionTitle: '混淆矩阵',
     resultsLabel: '政策结果',
+    sectionNav: '工作区导航', chartLink: '主图', controlsLink: '操作', resultsLink: '结果', editorLink: '编辑器',
     matrixDecision: 'AI 预测结果',
     matrixSimulatedLabel: '模拟标签',
     matrixDataLabel: '数据标签',
@@ -451,6 +453,7 @@ const TRANSLATIONS = {
   es: {
     confusionTitle: 'Matriz de confusión',
     resultsLabel: 'Resultados de la política',
+    sectionNav: 'Secciones del espacio de trabajo', chartLink: 'Gráfico', controlsLink: 'Controles', resultsLink: 'Resultados', editorLink: 'Editor',
     matrixDecision: 'Predicción de IA',
     matrixSimulatedLabel: 'Etiqueta simulada',
     matrixDataLabel: 'Etiqueta de datos',
@@ -1345,9 +1348,15 @@ const SimplifiedApp = () => {
           </div>
         </header>
 
+        <nav className="workspace-section-nav" aria-label={t.sectionNav}>
+          <a href="#workspace-chart">{t.chartLink}</a>
+          <a href="#workspace-actions">{t.controlsLink}</a>
+          <a href="#workspace-results">{t.resultsLink}</a>
+          {editorOpen && draftStudent && <a href="#workspace-editor-area">{t.editorLink}</a>}
+        </nav>
         <main className="simplified-workspace">
 
-          <section className={`workspace-visualizer simplified-panel flex flex-col rounded-2xl border border-slate-800 bg-slate-900/65 shadow-xl shadow-black/10 ${isScenarioView ? 'has-background-scenarios' : ''} ${isFeatureView ? 'has-feature-explorer' : ''}`}
+          <section id="workspace-chart" className={`workspace-visualizer simplified-panel flex flex-col rounded-2xl border border-slate-800 bg-slate-900/65 shadow-xl shadow-black/10 ${isScenarioView ? 'has-background-scenarios' : ''} ${isFeatureView ? 'has-feature-explorer' : ''}`}
             onClick={event => {
               if (isFeatureView) {
                 // Guard actual controls and marks, not their full-width rows:
@@ -1587,7 +1596,7 @@ const SimplifiedApp = () => {
                 </ResponsiveContainer>}
               </div>
 
-              <div className="workspace-analysis-bar" role="group" aria-label={t.controlsLabel}>
+              <div id="workspace-actions" className="workspace-analysis-bar" role="group" aria-label={t.controlsLabel}>
                 <section className="workspace-policy workspace-action-card" aria-labelledby="policy-title">
                   <div className="workspace-action-heading">
                     <h3 id="policy-title" className="workspace-section-title workspace-action-title">
@@ -1714,7 +1723,7 @@ const SimplifiedApp = () => {
               </div>
           </section>
 
-          <aside className="workspace-controls has-editor-drawer" aria-label={t.resultsLabel}>
+          <aside id="workspace-results" className="workspace-controls has-editor-drawer" aria-label={t.resultsLabel}>
             <section className="workspace-confusion simplified-panel rounded-2xl border border-slate-800 bg-slate-900/65" aria-labelledby="confusion-title">
               <div className="workspace-confusion-heading">
                 <h2 id="confusion-title" className="workspace-section-title font-bold">{t.confusionTitle}</h2>
@@ -1834,7 +1843,7 @@ const SimplifiedApp = () => {
                 )}
                 </div>
               </EditorPresentation>
-              <section className="workspace-comparison simplified-panel rounded-2xl border border-slate-800 bg-slate-900/65">
+              <section id="workspace-editor-area" className="workspace-comparison simplified-panel rounded-2xl border border-slate-800 bg-slate-900/65">
                 {!isFeatureView && <div className="mb-1.5 flex items-start gap-2.5">
                   <div>
                     <h2 className="workspace-section-title font-bold leading-tight text-white">{t.compareOutcomes}</h2>

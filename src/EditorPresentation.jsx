@@ -20,6 +20,7 @@ export default function EditorPresentation({ open, studentId, onClose, title, cl
   useLayoutEffect(() => {
     const layer = layerRef.current;
     const rail = layer.closest('.workspace-controls');
+    const navigation = rail.closest('.simplified-shell').querySelector('.workspace-section-nav');
     const outcomes = rail.querySelector('.workspace-comparison');
     const dialog = dialogRef.current;
     const position = () => {
@@ -27,7 +28,7 @@ export default function EditorPresentation({ open, studentId, onClose, title, cl
       const panel = outcomes.getBoundingClientRect();
       const viewportTop = window.visualViewport?.offsetTop ?? 0;
       const viewportBottom = Math.min(window.innerHeight, viewportTop + (window.visualViewport?.height ?? window.innerHeight));
-      const top = Math.max(viewportTop, bounds.top + rail.clientTop, panel.top);
+      const top = Math.max(viewportTop, navigation.getBoundingClientRect().bottom, bounds.top + rail.clientTop, panel.top);
       const bottom = Math.min(viewportBottom - 8, bounds.bottom - rail.clientTop, panel.bottom);
       const height = bottom - top >= 64 ? bottom - top : 0;
       Object.assign(layer.style, {

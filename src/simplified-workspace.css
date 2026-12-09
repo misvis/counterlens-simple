@@ -124,6 +124,49 @@
   min-height: 0;
 }
 
+.workspace-section-nav { display: none; }
+
+/* Single-column workspaces and short desktop windows need native page scrolling. */
+@media (width < 960px), (height < 600px) {
+  body:has(.simplified-workspace) { overflow: visible; }
+}
+
+@media (width < 960px) {
+  .workspace-section-nav {
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    display: flex;
+    flex: none;
+    gap: 3px;
+    margin-bottom: 8px;
+    padding: 3px;
+    border: 1px solid var(--workspace-plot-border);
+    border-radius: 10px;
+    background: var(--workspace-plot-surface);
+  }
+  .workspace-section-nav a {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 42px;
+    border-radius: 6px;
+    color: var(--threshold-text);
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .workspace-section-nav a:is(:hover, :focus-visible) { background: var(--workspace-highlight-ring); }
+  :is(#workspace-chart, #workspace-actions, #workspace-results, #workspace-editor-area) { scroll-margin-top: 56px; }
+  .workspace-controls .outcomes-panel-scroll { overscroll-behavior-y: auto; }
+  .feature-explorer-matrix:not(.fex-single) .fex-matrix-viewport { max-height: 64dvh; overflow: auto; }
+}
+
+@media (max-width: 639px) {
+  .workspace-case-tools > :is(select, button), .workspace-action-card .workspace-policy-select-wrap select,
+  .workspace-confusion-cell:enabled { min-height: 42px; }
+  .workspace-analysis-bar .workspace-action-card { grid-template-rows: auto minmax(42px, auto) auto; }
+}
+
 .workspace-visualizer {
   min-width: 0;
   padding: 20px;
