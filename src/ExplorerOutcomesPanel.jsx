@@ -11,7 +11,7 @@ const COPY = {
   es: { expand: 'Expandir todo', collapse: 'Contraer todo' },
 };
 
-export default function ExplorerOutcomesPanel({ title, groups, binning, policyId, resetVersion = 0, lang = 'en', onHighlight }) {
+export default function ExplorerOutcomesPanel({ title, groups, binning, policyId, resetVersion = 0, lang = 'en', onHighlight, onSelectGroup }) {
   const t = COPY[lang] || COPY.en;
   const id = useId();
   const scrollport = useRef(null);
@@ -43,7 +43,7 @@ export default function ExplorerOutcomesPanel({ title, groups, binning, policyId
       <ExplorerOutcomeColumns lang={lang} />
       <div id={`${id}-groups`}>
         <ExplorerGroupOutcomes groups={groups} binning={binning} lang={lang} expandedKeys={expanded}
-          onHighlight={onHighlight} highlightContextKey={`${policyId}:${resetVersion}`}
+          onHighlight={onHighlight} onSelectGroup={onSelectGroup} highlightContextKey={`${policyId}:${resetVersion}`}
           onToggle={key => dispatchExpansion({ type: 'toggle', key })} />
       </div>
     </div>

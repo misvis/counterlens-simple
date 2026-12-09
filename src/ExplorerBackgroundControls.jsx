@@ -144,7 +144,7 @@ export function ExplorerOutcomeColumns({ lang = 'en' }) {
   </div>;
 }
 
-export function ExplorerGroupOutcomes({ groups = [], binning, lang = 'en', expandedKeys, onToggle, onHighlight, highlightContextKey }) {
+export function ExplorerGroupOutcomes({ groups = [], binning, lang = 'en', expandedKeys, onToggle, onHighlight, onSelectGroup, highlightContextKey }) {
   const t = COPY[lang] || COPY.en;
   const hovered = useRef(null);
   const focused = useRef(null);
@@ -189,7 +189,10 @@ export function ExplorerGroupOutcomes({ groups = [], binning, lang = 'en', expan
         const selected = selection?.key === feature.key && selection.value === group.option.value;
         return <button type="button" className="exb-outcome-row" key={group.option.value} data-outcome-value={group.option.value}
           data-total={group.total} data-admitted={group.admitted} aria-label={accessible} aria-pressed={selected}
-          onClick={() => setSelection(selected ? null : { key: feature.key, value: group.option.value, contextKey: highlightContextKey })}
+          onClick={() => {
+            onSelectGroup?.();
+            setSelection(selected ? null : { key: feature.key, value: group.option.value, contextKey: highlightContextKey });
+          }}
           onPointerEnter={event => {
             if (selection || event.pointerType === 'touch') return;
             hovered.current = context;

@@ -48,7 +48,7 @@
 /* Keep this explicitly requested drawer motion even with reduced motion enabled. */
 .editor-drawer-layer[data-open="true"] > .editor-surface { animation: editor-slide-in 380ms cubic-bezier(.25,.1,.25,1); }
 .editor-drawer-layer[data-open="false"] > .editor-surface { animation: editor-slide-out 300ms cubic-bezier(.4,0,.8,.35) forwards; pointer-events: none; }
-.has-editor-drawer > .workspace-policy:has([data-policy-help]) { z-index: 1020; }
+.workspace-confusion:has(.workspace-confusion-explanation) { z-index: 1020; }
 .editor-surface > .editor-heading {
   display: flex;
   align-items: center;

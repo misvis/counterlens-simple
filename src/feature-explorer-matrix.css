@@ -128,14 +128,14 @@ html.explorer-layout-transition::view-transition-new(explorer-plots) { animation
   html.explorer-layout-transition::view-transition-old(explorer-plots) { animation-duration: 50ms; }
   html.explorer-layout-transition::view-transition-new(explorer-plots) { animation-duration: 90ms; animation-delay: 30ms; }
 }
-@media (min-width: 1100px) {
+@media (min-width: 960px) {
   /* Reserve scrollbar space so adding filters never creates another row or
      moves the plots on narrower desktops. Popovers use the native top layer. */
   .fex-controls { flex-wrap: nowrap; height: 40px; box-sizing: border-box; padding: 2px 2px 6px; margin: -2px -2px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
   .fex-controls > * { flex-shrink: 0; }
   .fex-controls > button:focus-visible, .fex-controls > label > select:focus-visible, .fex-controls .fex-picker-trigger:focus-visible { outline-offset: -2px; }
 }
-@media (min-width: 1100px) and (min-height: 640px) {
+@media (min-width: 960px) {
   .workspace-visualizer.has-feature-explorer > .simplified-scatter-plot.is-background-scenarios { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
   .workspace-visualizer.has-feature-explorer .feature-explorer-matrix { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .fex-controls { flex-shrink: 0; }

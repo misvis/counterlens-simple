@@ -124,6 +124,7 @@ const DARK_THEME_PALETTES = {
 const TRANSLATIONS = {
   en: {
     confusionTitle: 'Confusion Matrix',
+    resultsLabel: 'Policy results',
     matrixDecision: 'AI prediction',
     matrixSimulatedLabel: 'Simulated label',
     matrixDataLabel: 'Dataset label',
@@ -137,7 +138,7 @@ const TRANSLATIONS = {
     matrixSamples: 'Labeled students',
     matrixPartial: 'Samples without a label are left out.',
     matrixCellShare: '{count} students ({percent}% of all labeled students)',
-    matrixBarHelp: 'Longer bars mean more students in that cell.',
+    matrixBarHelp: 'Longer bars mean more students in that cell. Select a cell to circle its students in the visualizer. Select it again to clear the rings.',
     matrixMissing: 'No ground truth labels',
     matrixHelp: 'Rows show the AI-predicted result using the selected policy. Columns show the ground truth label saved in the data: positive or negative.',
     matrixDemoHelp: 'These labels are generated for the demo, not taken from real admission records.',
@@ -286,6 +287,7 @@ const TRANSLATIONS = {
   },
   zh: {
     confusionTitle: '混淆矩阵',
+    resultsLabel: '政策结果',
     matrixDecision: 'AI 预测结果',
     matrixSimulatedLabel: '模拟标签',
     matrixDataLabel: '数据标签',
@@ -299,7 +301,7 @@ const TRANSLATIONS = {
     matrixSamples: '有标签的学生',
     matrixPartial: '缺少标签的样本不计入矩阵。',
     matrixCellShare: '{count} 名学生（占全部有标签学生的 {percent}%）',
-    matrixBarHelp: '色条越长，这一格的学生越多。',
+    matrixBarHelp: '色条越长，这一格的学生越多。点选一个格子，主图会圈出对应的学生。再次点选即可取消高亮。',
     matrixMissing: '暂无真实标签',
     matrixHelp: '行表示 AI 按所选政策给出的预测结果，列表示数据中保存的真实标签（Ground truth label）：正类或负类。',
     matrixDemoHelp: '这些标签为演示生成，并非真实录取记录。',
@@ -448,6 +450,7 @@ const TRANSLATIONS = {
   },
   es: {
     confusionTitle: 'Matriz de confusión',
+    resultsLabel: 'Resultados de la política',
     matrixDecision: 'Predicción de IA',
     matrixSimulatedLabel: 'Etiqueta simulada',
     matrixDataLabel: 'Etiqueta de datos',
@@ -461,7 +464,7 @@ const TRANSLATIONS = {
     matrixSamples: 'Estudiantes con etiqueta',
     matrixPartial: 'Las muestras sin etiqueta quedan fuera de la matriz.',
     matrixCellShare: '{count} estudiantes ({percent}% de todos los estudiantes con etiqueta)',
-    matrixBarHelp: 'Una barra más larga significa más estudiantes en esa celda.',
+    matrixBarHelp: 'Una barra más larga significa más estudiantes en esa celda. Selecciona una celda para marcar a sus estudiantes con círculos en el gráfico. Vuelve a seleccionarla para quitar los círculos.',
     matrixMissing: 'Sin etiquetas reales',
     matrixHelp: 'Las filas muestran el resultado predicho por la IA según la política elegida. Las columnas muestran la etiqueta real guardada en los datos: positiva o negativa.',
     matrixDemoHelp: 'Estas etiquetas se generan para la demo y no proceden de registros reales de admisión.',
@@ -908,6 +911,7 @@ const SimplifiedApp = () => {
   const studentSelectRef = useRef(null);
   const [explorerBinning, setExplorerBinning] = useState(DEFAULT_INCOME_BINNING);
   const [highlightedOutcome, setHighlightedOutcome] = useState(null);
+  const [selectedMatrixCell, setSelectedMatrixCell] = useState(null);
   const [outcomeResetVersion, setOutcomeResetVersion] = useState(0);
   const [explainedPolicyId, setExplainedPolicyId] = useState(null);
   const policyHelpTrigger = useRef(null);
@@ -932,7 +936,7 @@ const SimplifiedApp = () => {
   useEffect(() => {
     if (!explainedPolicyId) return;
     const dismissOutside = (event) => {
-      if (!event.target.closest?.('[data-policy-help], .workspace-policy-info, .workspace-inline-help')) {
+      if (!event.target.closest?.('[data-policy-help], .workspace-inline-help')) {
         setExplainedPolicyId(null);
       }
     };
@@ -1028,15 +1032,6 @@ const SimplifiedApp = () => {
     [students, policy, referenceFeature?.key],
   );
 
-  const policyAdmissionCounts = useMemo(
-    () => Object.fromEntries(
-      policies.map((item) => [
-        item.id,
-        students.filter((student) => getDecision(student, item.id === policy.id ? policy : item)).length,
-      ]),
-    ),
-    [policies, policy, students],
-  );
 
   const edgeCases = useMemo(
     () => rankStudentsByCutoff(outcomes, policy).slice(0, 8),
@@ -1376,8 +1371,8 @@ const SimplifiedApp = () => {
                   selectRef={studentSelectRef} editorOpen={editorOpen} isMining={isMining} edgeCaseIds={edgeCaseIds} lang={lang}
                   onSelect={studentId => {
                     selectStudent(studentId);
-                    if (studentId && !window.matchMedia('(min-width: 1100px) and (min-height: 640px)').matches) {
-                      requestAnimationFrame(() => document.querySelector('.workspace-controls')?.scrollIntoView({ block: 'start' }));
+                    if (studentId) {
+                      requestAnimationFrame(() => document.querySelector('.workspace-comparison')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
                     }
                   }} />}
                 <button
@@ -1459,8 +1454,10 @@ const SimplifiedApp = () => {
                 {boundaryView === 'score' ? <ScoreBoundaryView students={students} policy={policy}
                   selectedStudent={selectedStudent} draftStudent={draftStudent} isMining={isMining} edgeCaseIds={edgeCaseIds}
                   onSelect={selectStudent} onClear={() => selectStudent(null)} isLight={isLight} colors={outcomeColors} lang={lang} />
-                  : isFeatureView ? <FeatureExplorer students={students} policy={policy} highlightedGroup={highlightedOutcome}
+                  : isFeatureView ? <FeatureExplorer students={students} policy={policy}
+                    highlightedGroup={selectedMatrixCell && matrix.labeled ? { cell: selectedMatrixCell, referenceKey: referenceFeature.key } : highlightedOutcome}
                     onReset={() => {
+                      setSelectedMatrixCell(null);
                       setHighlightedOutcome(null);
                       setOutcomeResetVersion(version => version + 1);
                     }}
@@ -1590,17 +1587,105 @@ const SimplifiedApp = () => {
                 </ResponsiveContainer>}
               </div>
 
-              <div className="workspace-analysis-bar">
-              <section className={`workspace-threshold ${isBoundaryDragging ? 'is-boundary-dragging' : ''}`} aria-labelledby="threshold-title" style={{ '--threshold-position': `${policy.threshold}%` }}>
-                <div className="workspace-threshold-heading">
-                  <div className="workspace-threshold-name">
-                    <label id="threshold-title" className="workspace-section-title" htmlFor="admission-threshold">{t.thresholdTitle}</label>
+              <div className="workspace-analysis-bar" role="group" aria-label={t.controlsLabel}>
+                <section className="workspace-policy workspace-action-card" aria-labelledby="policy-title">
+                  <div className="workspace-action-heading">
+                    <h3 id="policy-title" className="workspace-section-title workspace-action-title">
+                      <span className="workspace-action-number">1</span> <label htmlFor="workspace-policy-select">{t.choosePolicy}</label>
+                    </h3>
+                    <button type="button" className="workspace-inline-help rounded-md"
+                      aria-label={`${t.aboutPolicy}: ${policyDisplayName(policy, policyCopy, lang)}`}
+                      aria-expanded={explainedPolicyId === policy.id} aria-controls="policy-help"
+                      onClick={event => {
+                        policyHelpTrigger.current = event.currentTarget;
+                        setExplainedPolicyId(explainedPolicyId === policy.id ? null : policy.id);
+                      }}>
+                      <Info aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div className="workspace-policy-select-wrap">
+                    <select id="workspace-policy-select" value={policy.id}
+                      onChange={event => {
+                        const nextPolicyId = event.target.value;
+                        const nextPolicy = policies.find(item => item.id === nextPolicyId);
+                        withExplorerViewTransition(() => {
+                          setExplainedPolicyId(null);
+                          setPolicyId(nextPolicyId);
+                          setIsMining(false);
+                          if (nextPolicyId !== policy.id) {
+                            setSelectedMatrixCell(null);
+                            setHighlightedOutcome(null);
+                            setThresholdOverride(null);
+                            setExplorerBinning(DEFAULT_INCOME_BINNING);
+                            trackAnonymousEvent('policy_selected', {
+                              datasetId,
+                              datasetVersion,
+                              policyId: nextPolicyId,
+                              locale: lang,
+                              theme,
+                            });
+                          }
+                        }, getDefaultExplorerLayout(nextPolicy));
+                      }}>
+                      {policies.map(item => <option key={item.id} value={item.id}>{policyDisplayName(item, policyCopy, lang)}</option>)}
+                    </select>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </div>
+                  <div className="workspace-action-summary" role="status">
+                    <span>
+                      <strong className="workspace-admitted-fraction">
+                        <span style={{ minInlineSize: `${Math.max(3, String(students.length).length)}ch` }}>{impact.admitted}</span> / {students.length}
+                      </strong> {t.studentsAdmitted}
+                    </span>
+                  </div>
+                  {explainedPolicy && (
+                    <div id="policy-help" data-policy-help role="region" aria-labelledby="policy-help-title" className="workspace-policy-explanation border border-slate-700 bg-slate-900 text-slate-300 shadow-xl">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 id="policy-help-title" className="text-sm font-bold text-white">{explainedPolicy.name}</h3>
+                        <button
+                          type="button"
+                          aria-label={t.close}
+                          className="rounded-md p-1 text-slate-400 hover:text-white"
+                          onClick={() => {
+                            setExplainedPolicyId(null);
+                            policyHelpTrigger.current?.focus();
+                          }}
+                        ><X className="h-4 w-4" /></button>
+                      </div>
+                      {isExplorerPolicy(explainedPolicySettings) ? <ExplorerPolicyDetails policy={explainedPolicySettings.id === policy.id ? policy : explainedPolicySettings} lang={lang} /> : <>
+                        <p className="mt-1 font-semibold text-blue-300">{explainedPolicy.shortName}</p>
+                        <p className="mt-1">{explainedPolicy.description}</p>
+                        {explainedPolicy.details && explainedPolicySettings && comparisonPolicySettings && (
+                          <ul className="mt-2 list-disc space-y-2 pl-4 text-xs leading-relaxed">
+                            {explainedPolicy.details.map(detail => (
+                              <li key={detail}>{formatCopy(detail, {
+                                firstGen: explainedPolicySettings.weights.firstGen,
+                                comparisonFirstGen: comparisonPolicySettings.weights.firstGen,
+                                cutoff: explainedPolicySettings.threshold,
+                                comparisonCutoff: comparisonPolicySettings.threshold,
+                              })}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {explainedPolicy.caution && <p className="mt-2 border-t border-slate-700 pt-2">{explainedPolicy.caution}</p>}
+                      </>}
+                    </div>
+                  )}
+                </section>
+
+                <section className={`workspace-threshold workspace-action-card ${isBoundaryDragging ? 'is-boundary-dragging' : ''}`} aria-labelledby="threshold-title" style={{ '--threshold-position': `${policy.threshold}%` }}>
+                  <div className="workspace-action-heading">
+                    <h3 id="threshold-title" className="workspace-section-title workspace-action-title">
+                      <span className="workspace-action-number">2</span> <label htmlFor="admission-threshold">{t.thresholdTitle}</label>
+                    </h3>
                     <button type="button" className="workspace-inline-help rounded-md" aria-label={t.thresholdHelpTitle} aria-expanded={explainedPolicyId === 'threshold'} aria-controls="threshold-help" onClick={(event) => {
                       policyHelpTrigger.current = event.currentTarget;
                       setExplainedPolicyId(explainedPolicyId === 'threshold' ? null : 'threshold');
                     }}><Info className="h-4 w-4" /></button>
                   </div>
+                  <span id="threshold-rule" className="sr-only">{t.thresholdRule}</span>
                   <div className="workspace-threshold-setting">
+                    <input id="admission-threshold" type="range" min="0" max="100" step="1" value={policy.threshold} aria-describedby="threshold-rule" onInput={event => setThresholdOverride(Number(event.currentTarget.value))} />
                     <output htmlFor="admission-threshold" className="workspace-threshold-value">{policy.threshold}<span> / 100</span></output>
                     <button type="button" className="workspace-reset" aria-label={t.thresholdReset} title={`${t.thresholdReset} · ${formatCopy(t.thresholdDefault, { value: presetPolicy.threshold })}`} disabled={policy.threshold === presetPolicy.threshold} onClick={event => {
                       const section = event.currentTarget.closest('.workspace-threshold');
@@ -1610,177 +1695,86 @@ const SimplifiedApp = () => {
                       <EnglishSizedLabel english={TRANSLATIONS.en.reset} icon={<RotateCcw size={12} aria-hidden="true" />}>{t.reset}</EnglishSizedLabel>
                     </button>
                   </div>
-                </div>
-                <span id="threshold-rule" className="sr-only">{t.thresholdRule}</span>
-                <input id="admission-threshold" type="range" min="0" max="100" step="1" value={policy.threshold} aria-describedby="threshold-rule" onInput={(event) => setThresholdOverride(Number(event.currentTarget.value))} />
-                <div className="workspace-threshold-summary">
-                  <div><strong>{impact.admitted}</strong><span> / {students.length} {t.studentsAdmitted}</span></div>
-                  <div className="workspace-overall-rate" aria-label={`${t.overallRate}: ${impact.overallRate}%`} title={t.overallRate}><strong>{impact.overallRate}%</strong></div>
-                </div>
-                {explainedPolicyId === 'threshold' && (
-                  <div id="threshold-help" data-policy-help role="region" aria-labelledby="threshold-help-title" className="workspace-threshold-explanation border border-slate-700 bg-slate-900 text-slate-300 shadow-xl">
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 id="threshold-help-title" className="text-sm font-bold text-white">{t.thresholdHelpTitle}</h3>
-                      <button type="button" aria-label={t.close} className="rounded-md p-1" onClick={() => { setExplainedPolicyId(null); policyHelpTrigger.current?.focus(); }}><X className="h-4 w-4" /></button>
-                    </div>
-                    <p className="mt-2 font-semibold">{t.thresholdRule}</p>
-                    <p className="mt-2">{t.thresholdHelp}</p>
-                    <p className="mt-2">{t.thresholdPreset}</p>
-                    <p className="mt-2">{t.boundaryDragHelp}</p>
+                  <div className="workspace-action-summary">
+                    <span>{t.overallRate}</span><strong>{impact.overallRate}%</strong>
                   </div>
-                )}
-              </section>
-
-              <section className="workspace-confusion" aria-labelledby="confusion-title">
-                <div className="workspace-confusion-heading">
-                  <h3 id="confusion-title" className="workspace-section-title">{t.confusionTitle}</h3>
-                  <span className="workspace-confusion-source" title={!matrix.labeled ? t.matrixMissing : undefined}>
-                    <span>{t.matrixSamples} <strong>{matrix.labeled}</strong></span>
-                  </span>
-                  <button type="button" className="workspace-inline-help rounded-md" aria-label={t.confusionHelpTitle} aria-expanded={explainedPolicyId === 'confusion'} aria-controls="confusion-help" onClick={(event) => {
-                    policyHelpTrigger.current = event.currentTarget;
-                    setExplainedPolicyId(explainedPolicyId === 'confusion' ? null : 'confusion');
-                  }}><Info className="h-4 w-4" /></button>
-                </div>
-                <table className="workspace-confusion-table">
-                  <caption className="sr-only">{matrixHelp}</caption>
-                  <thead>
-                    <tr><th rowSpan={2} scope="col">{t.matrixDecision}</th><th colSpan={2} scope="colgroup">{hasDemoAdmissionLabels ? t.matrixSimulatedLabel : t.matrixDataLabel}</th></tr>
-                    <tr><th scope="col">{hasDemoAdmissionLabels ? t.admitted : t.groundTruthPositive}</th><th scope="col">{hasDemoAdmissionLabels ? t.notAdmitted : t.groundTruthNegative}</th></tr>
-                  </thead>
-                  <tbody>
-                    {[[t.admitted, ['tp', 'fp']], [t.notAdmitted, ['fn', 'tn']]].map(([label, cells]) => (
-                      <tr key={label}>
-                        <th scope="row">{label}</th>
-                        {cells.map(cell => {
-                          const share = matrix.labeled ? matrix[cell] / matrix.labeled * 100 : 0;
-                          const description = `${matrixCells[cell]}: ${matrix.labeled ? formatCopy(t.matrixCellShare, { count: matrix[cell], percent: Math.round(share) }) : t.matrixMissing}`;
-                          return (
-                            <td key={cell} data-cell={cell} className={cell === 'tp' || cell === 'tn' ? 'is-match' : ''} title={description}>
-                              <span className="workspace-confusion-cell" aria-label={description}>
-                                <span className="workspace-confusion-values"><span>{cell.toUpperCase()}</span><strong>{matrix.labeled ? matrix[cell] : '—'}</strong></span>
-                                <span className="workspace-confusion-meter" aria-hidden="true" style={{ visibility: matrix.labeled ? 'visible' : 'hidden' }}><span style={{ width: `${share}%` }} /></span>
-                              </span>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {explainedPolicyId === 'confusion' && (
-                  <div id="confusion-help" data-policy-help role="region" aria-labelledby="confusion-help-title" className="workspace-confusion-explanation border border-slate-700 bg-slate-900 text-slate-300 shadow-xl">
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 id="confusion-help-title" className="text-sm font-bold text-white">{t.confusionHelpTitle}</h3>
-                      <button type="button" aria-label={t.close} className="rounded-md p-1" onClick={() => { setExplainedPolicyId(null); policyHelpTrigger.current?.focus(); }}><X className="h-4 w-4" /></button>
+                  {explainedPolicyId === 'threshold' && (
+                    <div id="threshold-help" data-policy-help role="region" aria-labelledby="threshold-help-title" className="workspace-threshold-explanation border border-slate-700 bg-slate-900 text-slate-300 shadow-xl">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 id="threshold-help-title" className="text-sm font-bold text-white">{t.thresholdHelpTitle}</h3>
+                        <button type="button" aria-label={t.close} className="rounded-md p-1" onClick={() => { setExplainedPolicyId(null); policyHelpTrigger.current?.focus(); }}><X className="h-4 w-4" /></button>
+                      </div>
+                      <p className="mt-2 font-semibold">{t.thresholdRule}</p>
+                      <p className="mt-2">{t.thresholdHelp}</p>
+                      <p className="mt-2">{t.thresholdPreset}</p>
+                      <p className="mt-2">{t.boundaryDragHelp}</p>
                     </div>
-                    {hasDemoAdmissionLabels && <p className="mt-2">{t.matrixDemoIntro}</p>}
-                    <p className="mt-2">{matrixHelp}</p>
-                    {hasDemoAdmissionLabels && <p className="mt-2 font-semibold">{t.matrixDemoExample}</p>}
-                    <p className="mt-2">{t.matrixBarHelp}</p>
-                    <ul className="my-2 space-y-1">{Object.entries(matrixCells).map(([key, label]) => <li key={key}><strong>{key.toUpperCase()}</strong> · {label}</li>)}</ul>
-                    {hasDemoAdmissionLabels && <p className="mt-2">{t.matrixDemoHelp}</p>}
-                    <p className="mt-2">{t.matrixScope}</p>
-                    {matrix.missing > 0 && <p className="mt-2">{matrix.labeled ? t.matrixPartial : t.matrixMissing}</p>}
-                  </div>
-                )}
-              </section>
+                  )}
+                </section>
               </div>
-
           </section>
 
-          <aside className="workspace-controls has-editor-drawer" aria-label={t.controlsLabel}>
-            <section className="workspace-policy simplified-panel rounded-2xl border border-slate-800 bg-slate-900/70 shadow-xl shadow-black/10">
-              <div className="workspace-policy-heading mb-2 flex items-start gap-2.5">
-                <div>
-                  <h2 className="workspace-section-title font-bold leading-tight text-white">{t.choosePolicy}</h2>
-                </div>
-                <div className="workspace-policy-summary" role="status" aria-live="polite"
-                  aria-label={formatCopy(t.admittedCountLabel, { admitted: policyAdmissionCounts[policy.id], total: students.length })}>
-                  <strong>{policyAdmissionCounts[policy.id]} / {students.length}</strong>
-                  <span>{lang === 'en' ? 'admitted' : t.admitted}</span>
-                </div>
+          <aside className="workspace-controls has-editor-drawer" aria-label={t.resultsLabel}>
+            <section className="workspace-confusion simplified-panel rounded-2xl border border-slate-800 bg-slate-900/65" aria-labelledby="confusion-title">
+              <div className="workspace-confusion-heading">
+                <h2 id="confusion-title" className="workspace-section-title font-bold">{t.confusionTitle}</h2>
+                <span className="workspace-confusion-source" title={!matrix.labeled ? t.matrixMissing : undefined}>
+                  <span>{t.matrixSamples} <strong>{matrix.labeled}</strong></span>
+                </span>
+                <button type="button" className="workspace-inline-help rounded-md" aria-label={t.confusionHelpTitle} aria-expanded={explainedPolicyId === 'confusion'} aria-controls="confusion-help" onClick={(event) => {
+                  policyHelpTrigger.current = event.currentTarget;
+                  setExplainedPolicyId(explainedPolicyId === 'confusion' ? null : 'confusion');
+                }}><Info className="h-4 w-4" /></button>
               </div>
-
-              <div className="workspace-policy-picker">
-                <div className="workspace-policy-select-wrap">
-                  <select id="workspace-policy-select" aria-label={t.choosePolicy} value={policy.id}
-                      onChange={event => {
-                        const nextPolicyId = event.target.value;
-                        const nextPolicy = policies.find(item => item.id === nextPolicyId);
-                        withExplorerViewTransition(() => {
-                        setExplainedPolicyId(null);
-                        setPolicyId(nextPolicyId);
-                        setIsMining(false);
-                        if (nextPolicyId !== policy.id) {
-                          setHighlightedOutcome(null);
-                          setThresholdOverride(null);
-                          setExplorerBinning(DEFAULT_INCOME_BINNING);
-                          trackAnonymousEvent('policy_selected', {
-                            datasetId,
-                            datasetVersion,
-                            policyId: nextPolicyId,
-                            locale: lang,
-                            theme,
-                          });
-                        }
-                        }, getDefaultExplorerLayout(nextPolicy));
-                      }}>
-                    {policies.map(item => <option key={item.id} value={item.id}>{policyDisplayName(item, policyCopy, lang)}</option>)}
-                  </select>
-                  <ChevronDown size={16} aria-hidden="true" />
-                </div>
-                    <button
-                      type="button"
-                      className="workspace-policy-info rounded-md text-slate-400 hover:bg-slate-800 hover:text-white"
-                      aria-label={`${t.aboutPolicy}: ${policyDisplayName(policy, policyCopy, lang)}`}
-                      aria-expanded={explainedPolicyId === policy.id}
-                      aria-controls="policy-help"
-                      onClick={(event) => {
-                        policyHelpTrigger.current = event.currentTarget;
-                        setExplainedPolicyId(explainedPolicyId === policy.id ? null : policy.id);
-                      }}
-                    >
-                      <Info aria-hidden="true" />
-                    </button>
-              </div>
-              {explainedPolicy && (
-                <div id="policy-help" data-policy-help role="region" aria-labelledby="policy-help-title" className="workspace-policy-explanation border border-slate-700 bg-slate-900 text-slate-300 shadow-xl">
+              <table className="workspace-confusion-table">
+                <caption className="sr-only">{matrixHelp}</caption>
+                <thead>
+                  <tr><th rowSpan={2} scope="col">{t.matrixDecision}</th><th colSpan={2} scope="colgroup">{hasDemoAdmissionLabels ? t.matrixSimulatedLabel : t.matrixDataLabel}</th></tr>
+                  <tr><th scope="col">{hasDemoAdmissionLabels ? t.admitted : t.groundTruthPositive}</th><th scope="col">{hasDemoAdmissionLabels ? t.notAdmitted : t.groundTruthNegative}</th></tr>
+                </thead>
+                <tbody>
+                  {[[t.admitted, ['tp', 'fp']], [t.notAdmitted, ['fn', 'tn']]].map(([label, cells]) => (
+                    <tr key={label}>
+                      <th scope="row">{label}</th>
+                      {cells.map(cell => {
+                        const share = matrix.labeled ? matrix[cell] / matrix.labeled * 100 : 0;
+                        const description = `${matrixCells[cell]}: ${matrix.labeled ? formatCopy(t.matrixCellShare, { count: matrix[cell], percent: Math.round(share) }) : t.matrixMissing}`;
+                        return (
+                          <td key={cell} data-cell={cell} className={cell === 'tp' || cell === 'tn' ? 'is-match' : ''} title={description}>
+                            <button type="button" className="workspace-confusion-cell" aria-label={`${cell.toUpperCase()} · ${description}`}
+                              aria-pressed={Boolean(matrix.labeled && selectedMatrixCell === cell)} disabled={!matrix.labeled}
+                              onClick={() => {
+                                setSelectedMatrixCell(selectedMatrixCell === cell ? null : cell);
+                                setHighlightedOutcome(null);
+                                setOutcomeResetVersion(version => version + 1);
+                              }}>
+                              <span className="workspace-confusion-values"><span>{cell.toUpperCase()}</span><strong>{matrix.labeled ? matrix[cell] : '—'}</strong></span>
+                              <span className="workspace-confusion-meter" aria-hidden="true" style={{ visibility: matrix.labeled ? 'visible' : 'hidden' }}><span style={{ width: `${share}%` }} /></span>
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {explainedPolicyId === 'confusion' && (
+                <div id="confusion-help" data-policy-help role="region" aria-labelledby="confusion-help-title" className="workspace-confusion-explanation border border-slate-700 bg-slate-900 text-slate-300 shadow-xl">
                   <div className="flex items-start justify-between gap-3">
-                    <h3 id="policy-help-title" className="text-sm font-bold text-white">{explainedPolicy.name}</h3>
-                    <button
-                      type="button"
-                      aria-label={t.close}
-                      className="rounded-md p-1 text-slate-400 hover:text-white"
-                      onClick={() => {
-                        setExplainedPolicyId(null);
-                        policyHelpTrigger.current?.focus();
-                      }}
-                    ><X className="h-4 w-4" /></button>
+                    <h3 id="confusion-help-title" className="text-sm font-bold text-white">{t.confusionHelpTitle}</h3>
+                    <button type="button" aria-label={t.close} className="rounded-md p-1" onClick={() => { setExplainedPolicyId(null); policyHelpTrigger.current?.focus(); }}><X className="h-4 w-4" /></button>
                   </div>
-                  {isExplorerPolicy(explainedPolicySettings) ? <ExplorerPolicyDetails policy={explainedPolicySettings.id === policy.id ? policy : explainedPolicySettings} lang={lang} /> : <>
-                  <p className="mt-1 font-semibold text-blue-300">{explainedPolicy.shortName}</p>
-                  <p className="mt-1">{explainedPolicy.description}</p>
-                  {explainedPolicy.details && explainedPolicySettings && comparisonPolicySettings && (
-                    <ul className="mt-2 list-disc space-y-2 pl-4 text-xs leading-relaxed">
-                      {explainedPolicy.details.map(detail => (
-                        <li key={detail}>{formatCopy(detail, {
-                          firstGen: explainedPolicySettings.weights.firstGen,
-                          comparisonFirstGen: comparisonPolicySettings.weights.firstGen,
-                          cutoff: explainedPolicySettings.threshold,
-                          comparisonCutoff: comparisonPolicySettings.threshold,
-                        })}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {explainedPolicy.caution && <p className="mt-2 border-t border-slate-700 pt-2">{explainedPolicy.caution}</p>}
-                  </>}
+                  {hasDemoAdmissionLabels && <p className="mt-2">{t.matrixDemoIntro}</p>}
+                  <p className="mt-2">{matrixHelp}</p>
+                  {hasDemoAdmissionLabels && <p className="mt-2 font-semibold">{t.matrixDemoExample}</p>}
+                  <p className="mt-2">{t.matrixBarHelp}</p>
+                  <ul className="my-2 space-y-1">{Object.entries(matrixCells).map(([key, label]) => <li key={key}><strong>{key.toUpperCase()}</strong> · {label}</li>)}</ul>
+                  {hasDemoAdmissionLabels && <p className="mt-2">{t.matrixDemoHelp}</p>}
+                  <p className="mt-2">{t.matrixScope}</p>
+                  {matrix.missing > 0 && <p className="mt-2">{matrix.labeled ? t.matrixPartial : t.matrixMissing}</p>}
                 </div>
               )}
-
             </section>
-
-
               <EditorPresentation open={editorOpen && Boolean(draftStudent)}
                 decisionColor={draftStudent ? outcomeColors[draftDecision ? 'admitted' : 'rejected'] : undefined}
                 studentId={selectedId} onClose={closeEditor} closeLabel={t.close} moveHint={t.moveEditor} title={t.whatIfTitle} lang={lang}>
@@ -1848,7 +1842,7 @@ const SimplifiedApp = () => {
                 </div>}
 
                 {isFeatureView ? <ExplorerOutcomesPanel title={t.compareOutcomes} groups={explorerOutcomeGroups} binning={explorerBinning} policyId={policy.id}
-                  resetVersion={outcomeResetVersion} lang={lang} onHighlight={setHighlightedOutcome} /> : <div className="simplified-inset simplified-rate-table rounded-xl border border-slate-800 bg-slate-950/45 p-1">
+                  resetVersion={outcomeResetVersion} lang={lang} onHighlight={setHighlightedOutcome} onSelectGroup={() => setSelectedMatrixCell(null)} /> : <div className="simplified-inset simplified-rate-table rounded-xl border border-slate-800 bg-slate-950/45 p-1">
                   <RateComparison
                     label={t.firstGenerationShort}
                     leftLabel={t.firstGenerationShort}

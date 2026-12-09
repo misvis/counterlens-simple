@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { flushSync } from 'react-dom';
-import { ADMISSION_DOMAINS, getDecision } from '../shared/admissionModel.js';
+import { ADMISSION_DOMAINS, confusionCell, getDecision } from '../shared/admissionModel.js';
 import { DEFAULT_INCOME_BINNING, EXPLORER_FEATURES, getExplorerOptions, getDefaultExplorerLayout, normalizeExplorerLayout, buildExplorerGroups, buildExplorerProfilePair, recordMatchesExplorerContext } from '../shared/featureExplorer.js';
 import { ExplorerPointLens } from './ExplorerPointLens.jsx';
 import { ExplorerDropdown } from './ExplorerDropdown.jsx';
@@ -209,7 +209,7 @@ function ExplorerPlot({ panel, width: requestedWidth, fillHeight, domains, polic
   const peerRole = pairRole === 'original' ? 'draft' : 'original';
   const pairCopy = PAIR_COPY[lang] || PAIR_COPY.en;
   const pairTitle = pairRole ? `${pairRole === 'original' ? t.original : t.hypothetical}: ${selectedStudent.id} · ${peerPanel ? `${pairCopy[peerRole]} · ${contextLabel(peerPanel.context, lang)}` : pairCopy.hidden}` : '';
-  const highlightedFacet = highlightedGroup && panel.context.find(item => item.key === highlightedGroup.key);
+  const highlightedFacet = highlightedGroup?.key && panel.context.find(item => item.key === highlightedGroup.key);
   const panelHighlighted = Boolean(highlightedFacet && highlightedFacet.option.value === highlightedGroup.option.value);
   return <div ref={plotElement} className="fex-plot" data-explorer-panel={panel.id} data-original-group={Boolean(originalHere)} data-pair-role={pairRole || undefined} data-outcome-highlight={panelHighlighted || undefined} data-dragging={dragKind || undefined} {...dragHandlers}>
     <svg ref={svgElement} width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={title}>
@@ -240,12 +240,15 @@ function ExplorerPlot({ panel, width: requestedWidth, fillHeight, domains, polic
       {draftMoved && <line className="fex-draft-connector" x1={x(selectedStudent.gpa)} y1={y(selectedStudent.sat)} x2={draftX} y2={draftY} />}
       {visibleMembers.map(student => {
         const admitted = getDecision(student, policy), cx = x(student.gpa), cy = y(student.sat);
+        const highlighted = highlightedGroup?.cell
+          ? confusionCell(admitted, student[highlightedGroup.referenceKey]) === highlightedGroup.cell
+          : Boolean(highlightedGroup && !highlightedFacet && recordMatchesExplorerContext(student, [highlightedGroup]));
         return <g key={student.id} role="button" tabIndex={0} className="fex-student" data-explorer-student={student.id} aria-pressed={student.id === selectedStudent?.id}
           aria-label={`${student.id === selectedStudent?.id ? `${t.original}: ` : ''}${descriptions.get(student.id)}`} aria-description={dragCopy.student}
           opacity={isMining && !edgeIds.has(student.id) && student.id !== selectedStudent?.id ? .3 : 1}>
           <circle className="fex-hit" cx={cx} cy={cy} r={11} />
           <circle className="fex-outcome-ring" cx={cx} cy={cy} r={7}
-            data-highlighted={Boolean(highlightedGroup && !highlightedFacet && recordMatchesExplorerContext(student, [highlightedGroup]))} />
+            data-highlighted={highlighted} />
           {changedDecisions.has(student.id) && <circle key={decisionVersion} className="fex-policy-change-ring" cx={cx} cy={cy} r={student.id === selectedStudent?.id ? 14 : 7.5} />}
           {isMining && edgeIds.has(student.id) && <circle className="fex-edge-case" cx={cx} cy={cy} r={8} />}
           {student.id === selectedStudent?.id && <circle className="fex-original-ring" cx={cx} cy={cy} r={8} />}

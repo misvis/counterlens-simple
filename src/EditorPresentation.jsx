@@ -42,7 +42,7 @@ export default function EditorPresentation({ open, studentId, onClose, title, cl
     const observer = new ResizeObserver(position);
     observer.observe(rail);
     observer.observe(outcomes);
-    observer.observe(rail.querySelector('.workspace-policy'));
+    observer.observe(rail.querySelector('.workspace-confusion'));
     observer.observe(dialog);
     window.addEventListener('resize', position);
     window.addEventListener('scroll', position, true);

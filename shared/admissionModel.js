@@ -62,18 +62,22 @@ export const studentAfterDrag = (student, gpaDelta, satDelta) => ({
   sat: Math.round(Math.min(SAT_MAX, Math.max(SAT_MIN, student.sat + satDelta * (SAT_MAX - SAT_MIN)))),
 });
 
+export function confusionCell(admitted, reference) {
+  if (typeof reference !== 'boolean') return null;
+  return admitted ? (reference ? 'tp' : 'fp') : (reference ? 'fn' : 'tn');
+}
+
 // Compare cohort decisions with an independent, boolean reference outcome.
 // Missing labels are excluded rather than treated as negative outcomes.
 export const confusionMatrix = (records, policy, referenceKey) => {
   const result = { tp: 0, fp: 0, fn: 0, tn: 0, labeled: 0, missing: 0 };
   for (const record of records) {
     const reference = referenceKey ? record[referenceKey] : undefined;
-    if (typeof reference !== 'boolean') {
+    const cell = confusionCell(getDecision(record, policy), reference);
+    if (!cell) {
       result.missing += 1;
       continue;
     }
-    const admitted = getDecision(record, policy);
-    const cell = admitted ? (reference ? 'tp' : 'fp') : (reference ? 'fn' : 'tn');
     result[cell] += 1;
     result.labeled += 1;
   }
