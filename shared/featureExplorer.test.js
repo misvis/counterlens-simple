@@ -42,7 +42,7 @@ test('Policy presets retain every student once and align the two income-policy c
   }
   assert.deepEqual(grouped[1], grouped[2]);
   assert.deepEqual(grouped[1].rows.map(row => row.value), ['instate', 'outofstate']);
-  assert.deepEqual(grouped[1].columns.map(column => column.min), [1, 40000, 51000, 66000]);
+  assert.deepEqual(grouped[1].columns.map(column => column.min), [1, 57586, 73177, 98078]);
   for (const policy of [academic, holistic, incomeSupport]) {
     assert.deepEqual(getDefaultExplorerLayout({ ...policy, threshold: 75 }), getDefaultExplorerLayout(policy));
   }
@@ -245,18 +245,18 @@ test('Literal None math status is an explicit category distinct from null, undef
   assert.deepEqual(allPanels(groups).find(panel => panel.columnValue === '__missing__').members.map(item => item.id), ['null', 'undefined', 'blank']);
 });
 
-test('Default 2014 HCUP quartiles and the merged middle groups use the published dollar boundaries', () => {
-  const records = [null, -1, 0, 1, 39999, 40000, 50999, 51000, 65999, 66000, 200000]
+test('Default 2014 Maryland quartiles and the merged middle groups use the derived whole-dollar boundaries', () => {
+  const records = [null, -1, 0, 1, 57585, 57586, 73176, 73177, 98077, 98078, 200000]
     .map((zipIncome, id) => ({ id, zipIncome }));
   const quartiles = buildIncomeBins(records);
-  assert.deepEqual(quartiles, buildIncomeBins(records, { method: 'hcup2014', count: 4 }));
-  assert.deepEqual(quartiles.filter(bin => !bin.missing).map(bin => bin.min), [1, 40000, 51000, 66000]);
+  assert.deepEqual(quartiles, buildIncomeBins(records, { method: 'maryland2014', count: 4 }));
+  assert.deepEqual(quartiles.filter(bin => !bin.missing).map(bin => bin.min), [1, 57586, 73177, 98078]);
   assert.deepEqual(getExplorerOptions('zipIncome', records, quartiles), quartiles);
   const quartileFor = zipIncome => quartiles.findIndex(option => recordMatchesExplorerContext({ zipIncome }, [{ key: 'zipIncome', option }]));
   assert.deepEqual(records.map(record => quartileFor(record.zipIncome)), [4, 4, 4, 0, 0, 1, 1, 2, 2, 3, 3]);
-  const merged = buildIncomeBins(records, { method: 'hcup2014', count: 3 });
-  assert.deepEqual(merged.filter(bin => !bin.missing).map(bin => bin.min), [1, 40000, 66000]);
-  assert.deepEqual(buildIncomeBins([], { method: 'hcup2014', count: 6 }).map(bin => bin.min), [1, 40000, 51000, 66000]);
+  const merged = buildIncomeBins(records, { method: 'maryland2014', count: 3 });
+  assert.deepEqual(merged.filter(bin => !bin.missing).map(bin => bin.min), [1, 57586, 98078]);
+  assert.deepEqual(buildIncomeBins([], { method: 'maryland2014', count: 6 }).map(bin => bin.min), [1, 57586, 73177, 98078]);
 });
 
 test('Fixed and custom income intervals partition finite values at exact half-open boundaries', () => {

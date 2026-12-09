@@ -42,7 +42,8 @@ import FeatureExplorer, { ExplorerStudentSelect } from './FeatureExplorer.jsx';
 import ExplorerOutcomesPanel from './ExplorerOutcomesPanel.jsx';
 import ExplorerPolicyDetails from './ExplorerPolicyDetails.jsx';
 import { EXPLORER_POLICY_COPY } from './explorerPolicyCopy.js';
-import { EXPLORER_SIMULATION_POLICIES, isExplorerPolicy } from '../shared/explorerPolicies.js';
+import { EXPLORER_SVM_ALGORITHM, isExplorerPolicy } from '../shared/explorerPolicies.js';
+import { EXPLORER_SVM_POLICIES } from '../shared/explorerSvmPolicies.js';
 import { buildExplorerDemoView, samePublishedValue } from '../shared/explorerDemoDataset.js';
 import { ExplorerBackgroundEditor } from './ExplorerBackgroundControls.jsx';
 import { DEFAULT_INCOME_BINNING, EXPLORER_FEATURES, buildIncomeBins, enrichExplorerRecords, getExplorerOptions, getDefaultExplorerLayout, summarizeExplorerOutcomes } from '../shared/featureExplorer.js';
@@ -228,6 +229,7 @@ const TRANSLATIONS = {
     thresholdRule: 'Score ≥ threshold → admitted',
     thresholdHelpTitle: 'About the admission threshold',
     thresholdHelp: 'Raise the threshold to require a higher score.',
+    svmThresholdHelp: 'The threshold is the minimum policy score for admission, in points. Moving it changes which students qualify while keeping the trained model and background rules fixed.',
     thresholdPreset: 'Reset restores the policy’s default threshold.',
     thresholdDefault: 'Default: {value}',
     thresholdReset: 'Reset threshold',
@@ -392,6 +394,7 @@ const TRANSLATIONS = {
     thresholdRule: '分数 ≥ 阈值 → 录取',
     thresholdHelpTitle: '录取阈值说明',
     thresholdHelp: '提高阈值会提高录取所需的分数。',
+    svmThresholdHelp: '阈值是政策要求的最低录取分数，单位是分。拖动阈值会改变哪些学生达标，训练得到的权重和背景计分规则保持固定。',
     thresholdPreset: '点击重置即可恢复政策的默认阈值。',
     thresholdDefault: '默认值：{value}',
     thresholdReset: '重置阈值',
@@ -556,6 +559,7 @@ const TRANSLATIONS = {
     thresholdRule: 'Puntuación ≥ umbral → admisión',
     thresholdHelpTitle: 'Acerca del umbral de admisión',
     thresholdHelp: 'Aumenta el umbral para exigir una puntuación más alta.',
+    svmThresholdHelp: 'El umbral es la puntuación mínima que exige la política para admitir a un estudiante. Al moverlo cambian los estudiantes que lo alcanzan y se mantienen los pesos aprendidos y las reglas de contexto.',
     thresholdPreset: 'Reiniciar recupera el umbral predeterminado de la política.',
     thresholdDefault: 'Inicial: {value}',
     thresholdReset: 'Restablecer umbral',
@@ -885,21 +889,21 @@ const rankStudentsByCutoff = (students, policy) => students
 
 const createInitialWorkspace = (view, preferredPolicyId = 'academic') => {
   const synthetic = view.dataset.sourceType === 'synthetic';
-  const policies = synthetic ? EXPLORER_SIMULATION_POLICIES : view.policies;
+  const policies = synthetic ? EXPLORER_SVM_POLICIES : view.policies;
   const policy = policies.find(item => item.id === preferredPolicyId) || policies[0];
   return { view, policyId: policy.id };
 };
 
 // Preview eligibility is part of cohort identity: changed release/privacy
-// metadata can disable the 200-record expansion even if source records match.
+// metadata can disable the preview expansion even if source records match.
 const sameClassroomData = (left, right) => left.schemaVersion === right.schemaVersion
   && ['id', 'version', 'sourceType', 'releaseStatus', 'recordCount'].every(key => left.dataset[key] === right.dataset[key])
   && Object.hasOwn(left, 'preview') === Object.hasOwn(right, 'preview')
   && ['records', 'features', 'policies', 'privacy', 'preview'].every(key => samePublishedValue(left[key], right[key]));
 
-const SimplifiedApp = () => {
-  const [initialWorkspace] = useState(() => createInitialWorkspace(createBundledClassroomView()));
-  const [lang, setLang] = useState('en');
+const SimplifiedApp = ({ staticView, initialLanguage = 'en', renderDatasetInfo }) => {
+  const [initialWorkspace] = useState(() => createInitialWorkspace(staticView ?? createBundledClassroomView()));
+  const [lang, setLang] = useState(initialLanguage);
   const [theme, setTheme] = useState('light');
   const [showCredits, setShowCredits] = useState(false);
   const [isMining, setIsMining] = useState(false);
@@ -959,11 +963,11 @@ const SimplifiedApp = () => {
   const hasSyntheticReference = classroomView.dataset.sourceType === 'synthetic';
   const usesExplorerSimulation = hasSyntheticReference && isFeatureView;
   const policyCopy = usesExplorerSimulation ? (EXPLORER_POLICY_COPY[lang] || EXPLORER_POLICY_COPY.en) : t.policies;
-  const explorerView = useMemo(() => isFeatureView ? buildExplorerDemoView(classroomView) : classroomView,
-    [classroomView, isFeatureView]);
-  const students = useMemo(() => hasSyntheticReference && isFeatureView
+  const explorerView = useMemo(() => isFeatureView && !staticView ? buildExplorerDemoView(classroomView) : classroomView,
+    [classroomView, isFeatureView, staticView]);
+  const students = useMemo(() => !staticView && hasSyntheticReference && isFeatureView
     ? enrichExplorerRecords(explorerView.records) : explorerView.records,
-  [explorerView.records, hasSyntheticReference, isFeatureView]);
+  [explorerView.records, hasSyntheticReference, isFeatureView, staticView]);
   const explorerIncomeBins = useMemo(() => buildIncomeBins(students, explorerBinning), [students, explorerBinning]);
   const referenceFeatures = classroomView.features.filter(feature => feature.role === 'outcome' && feature.type === 'boolean' && feature.allowedUses.includes('compare'));
   // Avoid guessing a target when a release contains multiple outcomes.
@@ -977,7 +981,7 @@ const SimplifiedApp = () => {
       label: cell === 'tp' || cell === 'fn' ? t.admitted : t.notAdmitted,
     })])) : t.matrixCells;
   const policies = useMemo(
-    () => (usesExplorerSimulation ? EXPLORER_SIMULATION_POLICIES : classroomView.policies).map((item) => ({
+    () => (usesExplorerSimulation ? EXPLORER_SVM_POLICIES : classroomView.policies).map((item) => ({
       ...item,
       ...(POLICY_PRESENTATION[item.id] ?? {
         accent: '#2563eb',
@@ -1085,7 +1089,7 @@ const SimplifiedApp = () => {
 
   useEffect(() => {
     // The bundled view starts with a policy and no student selected.
-    if (!isClassroomApiConfigured) return undefined;
+    if (staticView || !isClassroomApiConfigured) return undefined;
     let active = true;
     loadClassroomView()
       .then(({ view, source }) => {
@@ -1112,7 +1116,7 @@ const SimplifiedApp = () => {
     return () => {
       active = false;
     };
-  }, [initialWorkspace]);
+  }, [initialWorkspace, staticView]);
 
   useEffect(() => {
     if (dataState === 'loading') return;
@@ -1288,6 +1292,7 @@ const SimplifiedApp = () => {
           <div className="flex items-center gap-3.5">
             <BrandMark size={48} className="workspace-brand-icon shrink-0" />
             <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[26px]">CounterLens</h1>
+            {renderDatasetInfo?.(lang)}
           </div>
           <div className="workspace-header-actions grid w-max max-w-full gap-1 sm:gap-2">
             <button
@@ -1705,7 +1710,10 @@ const SimplifiedApp = () => {
                     </button>
                   </div>
                   <div className="workspace-action-summary">
-                    <span>{t.overallRate}</span><strong>{impact.overallRate}%</strong>
+                    <span>
+                      <strong className="workspace-admission-rate"><span>{impact.overallRate}</span>%</strong>{' '}
+                      <span>{t.overallRate}</span>
+                    </span>
                   </div>
                   {explainedPolicyId === 'threshold' && (
                     <div id="threshold-help" data-policy-help role="region" aria-labelledby="threshold-help-title" className="workspace-threshold-explanation border border-slate-700 bg-slate-900 text-slate-300 shadow-xl">
@@ -1714,7 +1722,7 @@ const SimplifiedApp = () => {
                         <button type="button" aria-label={t.close} className="rounded-md p-1" onClick={() => { setExplainedPolicyId(null); policyHelpTrigger.current?.focus(); }}><X className="h-4 w-4" /></button>
                       </div>
                       <p className="mt-2 font-semibold">{t.thresholdRule}</p>
-                      <p className="mt-2">{t.thresholdHelp}</p>
+                      <p className="mt-2">{policy.algorithm === EXPLORER_SVM_ALGORITHM ? t.svmThresholdHelp : t.thresholdHelp}</p>
                       <p className="mt-2">{t.thresholdPreset}</p>
                       <p className="mt-2">{t.boundaryDragHelp}</p>
                     </div>

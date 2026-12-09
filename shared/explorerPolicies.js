@@ -6,6 +6,7 @@
 // interpolates between two point values over a fixed dollar domain and clamps
 // outside that domain. Missing and unlisted values contribute zero points.
 export const EXPLORER_POLICY_ALGORITHM = 'explorer_weighted_sum_v1';
+export const EXPLORER_SVM_ALGORITHM = 'explorer_svm_academic_score_v1';
 export const EXPLORER_POLICY_REVISION = 'six-background-simulation-v4';
 export const EXPLORER_BACKGROUND_KEYS = Object.freeze([
   'ethnicity', 'residency', 'zipIncome', 'major', 'transfer', 'mathStatus',
@@ -72,7 +73,8 @@ export const EXPLORER_SIMULATION_POLICIES = Object.freeze([
   policy('opportunity', backgroundRules(13)),
 ]);
 
-export const isExplorerPolicy = policy => policy?.algorithm === EXPLORER_POLICY_ALGORITHM;
+export const isExplorerPolicy = policy => policy?.algorithm === EXPLORER_POLICY_ALGORITHM
+  || policy?.algorithm === EXPLORER_SVM_ALGORITHM;
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const unit = value => Math.max(0, Math.min(1, value));
 const validLinearRule = rule => rule?.type === 'linear'

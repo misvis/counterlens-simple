@@ -1,0 +1,11 @@
+{
+  "estimator": "LinearSVC",
+  "sklearnVersion": "1.8.0",
+  "trainingRecords": 800,
+  "target": "referenceOutcome",
+  "weights": {
+    "gpa": 61.08903550279886,
+    "sat": 38.41931155899177
+  },
+  "learnedThreshold": 42
+}

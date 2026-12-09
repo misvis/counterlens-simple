@@ -944,8 +944,9 @@
   font-weight: 650;
 }
 
-.workspace-admitted-fraction { white-space: nowrap; }
-.workspace-admitted-fraction > span { display: inline-block; text-align: end; }
+.workspace-admitted-fraction, .workspace-admission-rate { white-space: nowrap; }
+.workspace-admitted-fraction > span, .workspace-admission-rate > span { display: inline-block; text-align: end; }
+.workspace-admission-rate > span { inline-size: 3ch; }
 
 .workspace-threshold-explanation,
 .workspace-confusion-explanation {

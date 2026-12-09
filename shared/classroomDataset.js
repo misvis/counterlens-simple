@@ -13,13 +13,13 @@ const createSeededRandom = (seed) => {
   };
 };
 
-export const createSyntheticRecords = (recordCount = 72) => {
+export const createSyntheticRecords = (recordCount = 72, { featureSeed = 1973, labelSeed = 2026 } = {}) => {
   if (!Number.isSafeInteger(recordCount) || recordCount < 1) {
     throw new RangeError('recordCount must be a positive safe integer.');
   }
-  const random = createSeededRandom(1973);
+  const random = createSeededRandom(featureSeed);
   // Separate random stream preserves all existing GPA/SAT/background values.
-  const referenceRandom = createSeededRandom(2026);
+  const referenceRandom = createSeededRandom(labelSeed);
 
   return Array.from({ length: recordCount }, (_, index) => {
     const firstGen = random() < 0.3;

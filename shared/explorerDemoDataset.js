@@ -1,7 +1,7 @@
 import { createSyntheticClassroomView, createSyntheticRecords } from './classroomDataset.js';
 import { toPercentileClassroomView } from './satPercentiles.js';
 
-export const EXPLORER_DEMO_RECORD_COUNT = 200;
+export const EXPLORER_DEMO_RECORD_COUNT = 180;
 
 const canonicalRawView = createSyntheticClassroomView();
 const canonicalPercentileView = toPercentileClassroomView(canonicalRawView);

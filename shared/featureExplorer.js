@@ -78,6 +78,11 @@ const seededUnit = (id, field) => {
 
 // AHRQ HCUP, ZIPINC_QRTL, 2014 (USD): https://hcup-us.ahrq.gov/db/vars/zipinc_qrtl/nisnote.jsp
 const HCUP_2014_CUTS = Object.freeze([40000, 51000, 66000]);
+// Maryland Department of Planning, 2010–2014 ACS, MEDHHINC. Group the
+// source DBF by GEOID10, discard -999, then take inclusive quartiles of
+// 447 equally weighted areas. Ceil fractional cutoffs for whole-dollar inputs.
+// https://planning.maryland.gov/MSDC/Documents/American_Community_Survey/2010-2014/Online_Map/ACS_2010_2014_ZCTA.zip
+const MARYLAND_2014_CUTS = Object.freeze([57586, 73177, 98078]);
 const DEMO_INCOME_EDGES = [28000, ...HCUP_2014_CUTS, 160000];
 
 function syntheticZipIncome(id) {
@@ -117,7 +122,7 @@ export const enrichExplorerRecords = records => records.map(record => {
 });
 
 export const DEFAULT_INCOME_BINNING = Object.freeze({
-  method: 'hcup2014', count: 4, thresholds: HCUP_2014_CUTS,
+  method: 'maryland2014', count: 4, thresholds: MARYLAND_2014_CUTS,
 });
 const fixedThresholds = {
   3: [50000, 100000],
@@ -140,7 +145,7 @@ const incomeOption = (min, max) => {
   };
 };
 
-// HCUP quartiles start at $1. Cohort quantiles and custom intervals use open
+// Reference bands use positive whole-dollar estimates. Cohort quantiles and custom intervals use open
 // tails and cover finite values outside the observed sample as well.
 export const buildIncomeBins = (records, settings = DEFAULT_INCOME_BINNING) => {
   const count = Number(settings.count);
@@ -158,7 +163,7 @@ export const buildIncomeBins = (records, settings = DEFAULT_INCOME_BINNING) => {
     thresholds = fixedThresholds[count] || fixedThresholds[3];
   } else {
     minimum = 1;
-    const cuts = DEFAULT_INCOME_BINNING.thresholds;
+    const cuts = settings.method === 'hcup2014' ? HCUP_2014_CUTS : MARYLAND_2014_CUTS;
     thresholds = count === 3 ? [cuts[0], cuts[2]] : cuts;
   }
   thresholds = [...new Set(thresholds)].sort((a, b) => a - b);

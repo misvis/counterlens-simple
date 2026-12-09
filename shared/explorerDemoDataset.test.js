@@ -29,26 +29,26 @@ test('The persisted v2 default remains the same 72-record release', () => {
 
 test('Counted generation is deterministic, keeps every prefix, and validates its input', () => {
   const records = createSyntheticRecords(EXPLORER_DEMO_RECORD_COUNT);
-  assert.equal(EXPLORER_DEMO_RECORD_COUNT, 200);
-  assert.deepEqual(records, createSyntheticRecords(200));
+  assert.equal(EXPLORER_DEMO_RECORD_COUNT, 180);
+  assert.deepEqual(records, createSyntheticRecords(180));
   assert.deepEqual(records.slice(0, 72), createSyntheticClassroomView().records);
-  for (const count of [1, 72, 73, 200, 256]) {
+  for (const count of [1, 72, 73, 180, 256]) {
     assert.deepEqual(createSyntheticRecords(count), createSyntheticRecords(256).slice(0, count));
   }
-  assert.equal(new Set(records.map(record => record.id)).size, 200);
+  assert.equal(new Set(records.map(record => record.id)).size, 180);
   assert.equal(records[72].id, 'S73');
-  assert.equal(records.at(-1).id, 'S200');
+  assert.equal(records.at(-1).id, 'S180');
   assert.deepEqual(records[72], {
     id: 'S73', gpa: 3.41, sat: 1340, firstGen: false, athlete: false, resident: true, referenceOutcome: true,
   });
-  for (const count of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '200', null, {}]) {
+  for (const count of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '180', null, {}]) {
     assert.throws(() => createSyntheticRecords(count), { name: 'RangeError' });
   }
 });
 
 test('Every appended record has valid values and the original independent teaching-label stream', () => {
   let referenceState = 2026;
-  const records = createSyntheticRecords(200);
+  const records = createSyntheticRecords(180);
   const allowedKeys = Object.keys(createSyntheticClassroomView().records[0]);
   records.forEach(record => {
     assert.deepEqual(Object.keys(record), allowedKeys);
@@ -59,7 +59,7 @@ test('Every appended record has valid values and the original independent teachi
     const expected = record.gpa * 18 + record.sat / 1600 * 20 + referenceState / 4294967296 * 15 > 72;
     assert.equal(record.referenceOutcome, expected);
   });
-  assert.equal(records.filter(record => record.referenceOutcome).length, 182);
+  assert.equal(records.filter(record => record.referenceOutcome).length, 163);
 });
 
 test('The preview preserves original records and provenance without mutating the source', () => {
@@ -67,8 +67,8 @@ test('The preview preserves original records and provenance without mutating the
   const before = JSON.stringify(source);
   const preview = buildExplorerDemoView(source);
   assert.notEqual(preview, source);
-  assert.equal(preview.dataset.recordCount, 200);
-  assert.equal(preview.records.length, 200);
+  assert.equal(preview.dataset.recordCount, 180);
+  assert.equal(preview.records.length, 180);
   assert.equal(preview.dataset.version, source.dataset.version);
   assert.equal(JSON.stringify(preview.records.slice(0, 72)), JSON.stringify(source.records));
   source.records.forEach((record, index) => assert.equal(preview.records[index], record));
@@ -78,7 +78,7 @@ test('The preview preserves original records and provenance without mutating the
   assert.deepEqual(preview.preview, {
     kind: 'explorer-synthetic-expansion', browserOnly: true,
     sourceDatasetId: source.dataset.id, sourceDatasetVersion: source.dataset.version,
-    sourceReleaseVersion: 'synthetic-1973-v2', sourceRecordCount: 72, recordCount: 200,
+    sourceReleaseVersion: 'synthetic-1973-v2', sourceRecordCount: 72, recordCount: 180,
   });
   assert.equal(buildExplorerDemoView(preview), preview);
   const serialized = JSON.parse(JSON.stringify(preview));
@@ -99,7 +99,7 @@ test('Expansion before and after SAT conversion produces identical records in th
   assert.equal(preview.preview.sourceReleaseVersion, raw.dataset.version);
   assert.equal(buildExplorerDemoView(convertedPreview), convertedPreview);
   source.records.forEach((record, index) => assert.equal(preview.records[index], record));
-  const rawRecords = createSyntheticRecords(200);
+  const rawRecords = createSyntheticRecords(180);
   preview.records.forEach((record, index) => {
     assert.equal(record.sat, satScoreToPercentile(rawRecords[index].sat));
     assert.equal(record.referenceOutcome, rawRecords[index].referenceOutcome);
@@ -131,7 +131,7 @@ test('Real, unknown, changed, incomplete, and already larger datasets are return
     view => { view.features.find(feature => feature.key === 'sat').unit = 'percentile'; },
     view => { view.policies[0].threshold += 1; },
     view => { view.preview = null; },
-    view => { view.records = createSyntheticRecords(200); view.dataset.recordCount = 200; },
+    view => { view.records = createSyntheticRecords(180); view.dataset.recordCount = 180; },
   ];
   for (const change of changes) {
     const view = createSyntheticClassroomView();
@@ -141,10 +141,10 @@ test('Real, unknown, changed, incomplete, and already larger datasets are return
   for (const view of [null, undefined, {}, { dataset: {} }]) assert.equal(buildExplorerDemoView(view), view);
   const reorderedKeys = createSyntheticClassroomView();
   reorderedKeys.records = reorderedKeys.records.map(record => Object.fromEntries(Object.entries(record).reverse()));
-  assert.equal(buildExplorerDemoView(reorderedKeys).records.length, 200);
+  assert.equal(buildExplorerDemoView(reorderedKeys).records.length, 180);
 });
 
-test('All 200 records enrich and group consistently across the six background features', () => {
+test('All 180 records enrich and group consistently across the six background features', () => {
   const view = buildExplorerDemoView(toPercentileClassroomView(createSyntheticClassroomView()));
   const records = enrichExplorerRecords(view.records);
   assert.deepEqual(records.slice(0, 72), enrichExplorerRecords(toPercentileClassroomView(createSyntheticClassroomView()).records));
@@ -157,15 +157,15 @@ test('All 200 records enrich and group consistently across the six background fe
   });
   const quartiles = buildIncomeBins(records);
   assert.deepEqual(quartiles.map(({ min, max }) =>
-    records.filter(record => record.zipIncome >= min && record.zipIncome < max).length), [45, 54, 57, 44]);
-  assert.deepEqual(EXPLORER_SIMULATION_POLICIES.map(policy => records.filter(record => getDecision(record, policy)).length), [116, 119, 142]);
-  for (const method of ['hcup2014', 'fixed', 'quantile']) {
+    records.filter(record => record.zipIncome >= min && record.zipIncome < max).length), [109, 35, 13, 23]);
+  assert.deepEqual(EXPLORER_SIMULATION_POLICIES.map(policy => records.filter(record => getDecision(record, policy)).length), [103, 106, 126]);
+  for (const method of ['maryland2014', 'fixed', 'quantile']) {
     const incomeBins = buildIncomeBins(records, { method, count: 4 });
     const grouped = buildExplorerGroups({ records, incomeBins,
       layout: { columns: 'residency', rows: 'ethnicity', sections: ['zipIncome', 'major', 'transfer', 'mathStatus'] } });
     const members = grouped.sections.flatMap(section => section.panels.flatMap(panel => panel.members));
-    assert.equal(members.length, 200);
-    assert.equal(new Set(members.map(record => record.id)).size, 200);
+    assert.equal(members.length, 180);
+    assert.equal(new Set(members.map(record => record.id)).size, 180);
     assert.equal(grouped.panelCount, 3072);
   }
 });
